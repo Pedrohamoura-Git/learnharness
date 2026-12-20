@@ -375,3 +375,122 @@ export function DictationBar({ dictation, disabled = false }: { dictation: Dicta
 		</div>
 	</div>;
 }
+
+function hexToRgb(hex: string): string {
+	const match = /^#([0-9a-fA-F]{2})([0-9a-fA-F]{2})([0-9a-fA-F]{2})$/.exec(hex);
+	if (!match?.[1] || !match[2] || !match[3]) return "245 140 50";
+	return `${parseInt(match[1], 16)} ${parseInt(match[2], 16)} ${parseInt(match[3], 16)}`;
+}
+
+/** Voice-reactive glow for the chat title TopBar (rAF-driven, zero per-frame re-renders). */
+export function VoiceGlow({
+	active,
+	levelRef,
+	color = "#f58c32",
+	spread = "downward",
+}: {
+	active: boolean;
+	levelRef: { current: number };
+	color?: string;
+	spread?: "inside" | "downward" | "bottom";
+}) {
+	const barRef = useRef<HTMLDivElement | null>(null);
+	const spillRef = useRef<HTMLDivElement | null>(null);
+	const rgb = hexToRgb(color);
+	useEffect(() => {
+		if (!active || spread === "bottom") return;
+		let smoothed = 0;
+		let raf = 0;
+		const tick = () => {
+			const target = rmsToMeter(levelRef.current);
+			const rate = target > smoothed ? 0.35 : 0.08;
+			smoothed += (target - smoothed) * rate;
+			const bar = barRef.current;
+			const spill = spillRef.current;
+			if (bar) {
+				bar.style.opacity = String(0.18 + smoothed * 0.65);
+			}
+			if (spill) {
+				spill.style.opacity = String(0.22 + smoothed * 0.78);
+				spill.style.transform = `scaleY(${0.65 + smoothed * 0.65})`;
+			}
+			raf = requestAnimationFrame(tick);
+		};
+		raf = requestAnimationFrame(tick);
+		return () => cancelAnimationFrame(raf);
+	}, [active, levelRef, spread]);
+	if (!active || spread === "bottom") return null;
+	return (
+		<>
+			<div
+				ref={barRef}
+				aria-hidden="true"
+				data-testid="voice-glow-bar"
+				className="pointer-events-none absolute inset-0"
+				style={{
+					opacity: 0.18,
+					background: `radial-gradient(ellipse 75% 130% at 50% 100%, rgb(${rgb} / 0.36) 0%, rgb(${rgb} / 0.14) 55%, transparent 100%)`,
+				}}
+			/>
+			{spread === "downward" && (
+				<div
+					ref={spillRef}
+					aria-hidden="true"
+					data-testid="voice-glow-spill"
+					className="pointer-events-none absolute inset-x-0 top-full z-10 h-32 origin-top"
+					style={{
+						opacity: 0.22,
+						transform: "scaleY(0.65)",
+						background: `radial-gradient(ellipse 65% 100% at 50% 0%, rgb(${rgb} / 0.34) 0%, rgb(${rgb} / 0.14) 45%, transparent 80%)`,
+					}}
+				/>
+			)}
+		</>
+	);
+}
+
+/** Voice-reactive radial glow rising from the bottom of the chat area (like the Claude screenshot). */
+export function VoiceBottomGlow({
+	active,
+	levelRef,
+	color = "#f58c32",
+}: {
+	active: boolean;
+	levelRef: { current: number };
+	color?: string;
+}) {
+	const glowRef = useRef<HTMLDivElement | null>(null);
+	const rgb = hexToRgb(color);
+	useEffect(() => {
+		if (!active) return;
+		let smoothed = 0;
+		let raf = 0;
+		const tick = () => {
+			const target = rmsToMeter(levelRef.current);
+			const rate = target > smoothed ? 0.35 : 0.08;
+			smoothed += (target - smoothed) * rate;
+			const el = glowRef.current;
+			if (el) {
+				el.style.opacity = String(0.28 + smoothed * 0.72);
+				el.style.transform = `scaleY(${0.65 + smoothed * 0.7})`;
+			}
+			raf = requestAnimationFrame(tick);
+		};
+		raf = requestAnimationFrame(tick);
+		return () => cancelAnimationFrame(raf);
+	}, [active, levelRef]);
+	if (!active) return null;
+	return (
+		<div
+			ref={glowRef}
+			aria-hidden="true"
+			data-testid="voice-glow-bottom"
+			className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-44 origin-bottom"
+			style={{
+				opacity: 0.28,
+				transform: "scaleY(0.65)",
+				background: `radial-gradient(ellipse 65% 100% at 50% 100%, rgb(${rgb} / 0.38) 0%, rgb(${rgb} / 0.16) 45%, transparent 80%)`,
+			}}
+		/>
+	);
+}

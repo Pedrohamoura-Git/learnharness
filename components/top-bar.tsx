@@ -49,6 +49,7 @@ export function TopBar({
 	children,
 	sidebarToggle = true,
 	companionReveal,
+	backdrop,
 }: {
 	drag?: boolean;
 	onMouseDown?: React.MouseEventHandler<HTMLElement>;
@@ -57,6 +58,8 @@ export function TopBar({
 	sidebarToggle?: boolean;
 	/** Optional host reveal, kept reachable ahead of overflowing main controls. */
 	companionReveal?: ReactNode;
+	/** Optional non-interactive background/glow layer anchored to the header. */
+	backdrop?: ReactNode;
 }) {
 	const header = useRef<HTMLElement>(null);
 	const flow = useRef<HTMLDivElement>(null);
@@ -103,8 +106,9 @@ export function TopBar({
 		<header
 			ref={header}
 			onMouseDown={onMouseDown}
-			className={`${drag ? "lh-drag " : ""}${sidebarToggle ? "" : "lh-native-window-clearance "}lh-wco-gutter flex h-15 shrink-0 select-none items-center gap-3 border-b border-border px-3${companionReveal ? " w-full min-w-0 max-w-full" : ""}`}
+			className={`${drag ? "lh-drag " : ""}${sidebarToggle ? "" : "lh-native-window-clearance "}lh-wco-gutter relative flex h-15 shrink-0 select-none items-center gap-3 border-b border-border px-3${companionReveal ? " w-full min-w-0 max-w-full" : ""}`}
 		>
+			{backdrop}
 			{companionReveal ? <>
 				<div ref={flow} data-top-bar-flow="" className="contents">{sidebarToggle && <SidebarToggle />}{children}</div>
 				{companionReveal}

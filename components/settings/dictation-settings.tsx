@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { DICTATION_ENGINES, GROQ_DICTATION_MODELS, isDictationEngineId, isGroqDictationModel, normalizeBaseUrl, type LocalSttStatus } from "@/src/core";
+import { DICTATION_ENGINES, FACTORY_SETTINGS, GROQ_DICTATION_MODELS, isDictationEngineId, isDictationGlowSpread, isGroqDictationModel, normalizeBaseUrl, type LocalSttStatus } from "@/src/core";
 import { useDictationLanguage } from "@/components/dictation-preference";
 import { useDictationActive } from "@/components/dictation-state";
 import { SettingsMenuTrigger, SettingsRow } from "./controls";
@@ -79,6 +79,65 @@ export function GroqDictationModelSetting() {
 				if (isGroqDictationModel(value)) void preference.savePatch({ groqModel: value });
 			}} />
 	</SettingsRow>;
+}
+
+const GLOW_SPREAD_CHOICES = [
+	{ id: "downward", label: "Title bar + downward" },
+	{ id: "inside", label: "Inside title bar only" },
+	{ id: "bottom", label: "Chat bottom (upward)" },
+] as const;
+
+export function DictationGlowSettings() {
+	const preference = useDictationLanguage();
+	const defaultColor = FACTORY_SETTINGS.dictation.glowColor;
+	const glowColor = preference.section?.glowColor ?? defaultColor;
+	const glowSpread = preference.section?.glowSpread ?? FACTORY_SETTINGS.dictation.glowSpread;
+	const [draftColor, setDraftColor] = useState(glowColor);
+	useEffect(() => { setDraftColor(glowColor); }, [glowColor]);
+	const disabled = preference.saving || preference.section === undefined;
+	return <>
+		<SettingsRow label="Voice glow color" testid="row-dictation-glow-color">
+			<div className="flex items-center gap-2">
+				<input
+					type="color"
+					value={draftColor}
+					disabled={disabled}
+					aria-label="Voice glow color"
+					data-testid="dictation-glow-color"
+					onChange={e => setDraftColor(e.target.value)}
+					onBlur={() => {
+						if (draftColor !== glowColor) void preference.savePatch({ glowColor: draftColor });
+					}}
+					className="h-6 w-8 cursor-pointer rounded border border-border bg-transparent p-0.5 disabled:opacity-40"
+				/>
+				<span className="font-mono text-xs text-muted-foreground">{draftColor}</span>
+				{glowColor !== defaultColor && (
+					<button
+						type="button"
+						disabled={disabled}
+						data-testid="dictation-glow-color-reset"
+						onClick={() => void preference.savePatch({ glowColor: defaultColor })}
+						className={actionClass}
+					>
+						Reset
+					</button>
+				)}
+			</div>
+		</SettingsRow>
+		<SettingsRow label="Voice glow area" testid="row-dictation-glow-spread">
+			<DictationChoiceMenu
+				label="Voice glow area"
+				selected={glowSpread}
+				choices={GLOW_SPREAD_CHOICES}
+				placeholder="Choose glow area"
+				testid="dictation-glow-spread"
+				disabled={disabled}
+				onPick={value => {
+					if (isDictationGlowSpread(value)) void preference.savePatch({ glowSpread: value });
+				}}
+			/>
+		</SettingsRow>
+	</>;
 }
 
 const actionClass = "shrink-0 rounded-sm border border-border px-2 py-1 text-xs hover:border-muted-foreground disabled:opacity-40";

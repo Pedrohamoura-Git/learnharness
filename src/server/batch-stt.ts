@@ -26,7 +26,11 @@ function recordingConfig(request: Request): Config | undefined {
 		if (!isDictationEngineId(engine) || !isDictationLanguage(language) || !isGroqDictationModel(groqModel)) return;
 		if (typeof customBaseUrl !== "string" || customBaseUrl.length > 2048 || normalizeBaseUrl(customBaseUrl) !== customBaseUrl) return;
 		if (typeof customModel !== "string" || customModel.length > 256 || customModel.trim() !== customModel) return;
-		return { engine, language, customBaseUrl, customModel, groqModel };
+		return {
+			engine, language, customBaseUrl, customModel, groqModel,
+			glowColor: typeof raw.glowColor === "string" ? raw.glowColor : "#f58c32",
+			glowSpread: raw.glowSpread === "inside" || raw.glowSpread === "bottom" ? raw.glowSpread : "downward",
+		};
 	} catch { return; }
 }
 
