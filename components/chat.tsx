@@ -46,7 +46,8 @@ import { createDockMorph, createDockWidthMorph } from "@/components/dock-morph";
 import { useAppearance } from "@/components/settings/appearance";
 import { dockContainerMax, layoutFontKey, questionCardGeometry, rootRem, type QuestionLayout } from "@/components/question-layout";
 import { QueuedSteersBody, type QueuedSteerLine } from "@/components/queued-steers";
-import { DictationBar, finishDictation, joinDictation, useDictation, type Dictation } from "@/components/dictation";
+import { DictationBar, VoiceBottomGlow, VoiceGlow, finishDictation, joinDictation, useDictation, type Dictation } from "@/components/dictation";
+import { useDictationLanguage } from "@/components/dictation-preference";
 import { useFieldCycle } from "@/components/field-cycle";
 import { useOptionalInteractionLayers } from "./interaction-layers";
 import { isInteractionScopeEligible } from "./plugin-input-focus";
@@ -1066,6 +1067,7 @@ export function Chat({
 		append: (t) => { if (!pluginOwnsDock) applyText(joinDictation(textRef.current, t)); },
 		disabled: pluginOwnsDock && !pluginMicAvailable,
 	});
+	const dictationPrefs = useDictationLanguage();
 	const dictation: Dictation = { ...recording,
 		phase: recording.destinationId === "main" ? recording.phase : "idle",
 		active: recording.destinationId === "main" && recording.active,
@@ -2127,6 +2129,7 @@ export function Chat({
 				    LH wordmark band, so the header's border-b continues that
 				    band's bottom edge as one line across the app (owner, round 6). */}
 				<TopBar
+					backdrop={<VoiceGlow active={dictation.active} levelRef={dictation.levelRef} color={dictationPrefs.section?.glowColor} spread={dictationPrefs.section?.glowSpread} />}
 					companionReveal={<RightPanelRevealButton target={surfaceTarget} />}
 					// While renaming the bar is NOT a drag surface: app-region:drag
 					// would eat the mousedown, so click-to-escape (below) could
@@ -2269,6 +2272,9 @@ export function Chat({
 				    anchored to the dock block's top edge, so it rides every
 				    height morph (typing, a question growing the band, the
 				    fold) and NEVER overlaps the composer. */}
+				{dictationPrefs.section?.glowSpread === "bottom" && (
+					<VoiceBottomGlow active={dictation.active} levelRef={dictation.levelRef} color={dictationPrefs.section?.glowColor} />
+				)}
 				<DockOverlay
 					statsPortalHostRef={sessionFindScopeRef}
 					viewReader={inputViewReader}

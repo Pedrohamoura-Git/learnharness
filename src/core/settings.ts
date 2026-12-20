@@ -351,6 +351,9 @@ export interface GeneralSettings {
 	autoUpdate?: boolean;
 }
 
+export type DictationGlowSpread = "inside" | "downward" | "bottom";
+export const isDictationGlowSpread = (value: unknown): value is DictationGlowSpread => value === "inside" || value === "downward" || value === "bottom";
+
 /** One app-wide dictation preference, shared by every composer. */
 export interface DictationSettings {
 	/** Absent preserves existing Deepgram setups; selection is never inferred from other keys. */
@@ -359,6 +362,10 @@ export interface DictationSettings {
 	customBaseUrl?: string;
 	customModel?: string;
 	groqModel?: GroqDictationModel;
+	/** Hex color (#rrggbb) for the chat title voice-reactive glow. */
+	glowColor?: string;
+	/** Whether the glow stays inside the title bar or also emanates downward. */
+	glowSpread?: DictationGlowSpread;
 }
 
 export function sanitizeDictationSettings(raw: Record<string, unknown>): DictationSettings {
@@ -368,6 +375,8 @@ export function sanitizeDictationSettings(raw: Record<string, unknown>): Dictati
 	if (typeof raw.customBaseUrl === "string" && raw.customBaseUrl.length <= 2048) result.customBaseUrl = normalizeBaseUrl(raw.customBaseUrl);
 	if (typeof raw.customModel === "string" && raw.customModel.length <= 256) result.customModel = raw.customModel.trim();
 	if (isGroqDictationModel(raw.groqModel)) result.groqModel = raw.groqModel;
+	if (typeof raw.glowColor === "string" && isHexColor(raw.glowColor)) result.glowColor = raw.glowColor.toLowerCase();
+	if (isDictationGlowSpread(raw.glowSpread)) result.glowSpread = raw.glowSpread;
 	return result;
 }
 
@@ -612,7 +621,7 @@ export const FACTORY_SETTINGS: FactorySettings = {
 	version: CURRENT_SETTINGS_VERSION,
 	agent: { workerRequestConcurrency: 8 },
 	general: { autoUpdate: true },
-	dictation: { engine: "deepgram", language: "en", customBaseUrl: "", customModel: "", groqModel: "whisper-large-v3-turbo" },
+	dictation: { engine: "deepgram", language: "en", customBaseUrl: "", customModel: "", groqModel: "whisper-large-v3-turbo", glowColor: "#f58c32", glowSpread: "downward" },
 	appearance: {
 		theme: "default",
 		background: null, // null = the active theme's background

@@ -22,6 +22,7 @@ const { SETTINGS_FILE } = await import("../config.ts");
 
 const defaults: Required<DictationSettings> = {
 	engine: "openai", language: "en", customBaseUrl: "", customModel: "", groqModel: "whisper-large-v3-turbo",
+	glowColor: "#f58c32", glowSpread: "downward",
 };
 const pcm = new Uint8Array([0, 0, 1, 128, 255, 127]);
 const fakeKeys = { OPENAI_API_KEY: "fake-openai", GROQ_API_KEY: "fake-groq", unknown: { preserve: true } };
